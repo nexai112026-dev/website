@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Candidate Enrollment | NexAi Technologies{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    <div style="margin-bottom: 28px;">
+      <span class="eyebrow">Candidate Registration</span>
+      <h1 style="font-size: clamp(1.8rem, 3.2vw, 2.5rem); font-weight: 800;">
+        Enroll at <span class="hl-blue">NexAi Technologies</span>
+      </h1>
+      <p style="color: var(--muted); max-width: 680px; margin-top: 8px;">
+        Register for courses, mentored internships, or final-year projects. Your application is saved securely and assigned a unique reference ID for instant tracking.
+      </p>
+    </div>
+
+    <div class="split-layout">
+      <aside class="card-dark">
+        <h2 style="font-size: 1.45rem; margin-bottom: 12px;">Why Learn With NexAi?</h2>
+        <p style="margin-bottom: 20px; font-size: 0.95rem;">
+          Train directly inside an active AI &amp; embedded systems startup in Chrompet, Chennai or join our live interactive cohorts online.
+        </p>
+        <ul style="list-style: none; display: grid; gap: 14px; margin-bottom: 26px; font-size: 0.94rem;">
+          <li>&#10003; <strong>Instant Reference ID:</strong> Track counselling &amp; admission status online.</li>
+          <li>&#10003; <strong>Hands-On Hardware &amp; GPU Labs:</strong> Real tools, real datasets, real deployments.</li>
+          <li>&#10003; <strong>Verified Credentials:</strong> Industry internship &amp; project completion certificates.</li>
+          <li>&#10003; <strong>Flexible Batches:</strong> Weekday, evening, and weekend slots available.</li>
+        </ul>
+
+        <div style="border-top: 1px solid rgba(255,255,255,0.18); padding-top: 18px; font-size: 0.9rem;">
+          <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">Need help choosing a track?</div>
+          <p>Call <a href="tel:9363705038" style="color: var(--gold-400); font-weight: 700;">+91 9363705038</a> or email <a href="mailto:deva@nexaiedu.in" style="color: var(--gold-400); font-weight: 700;">deva@nexaiedu.in</a></p>
+        </div>
+      </aside>
+
+      <div class="card">
+        <h2 style="font-size: 1.35rem; margin-bottom: 18px;">Candidate Enrollment Form</h2>
+
+        {% if errors %}
+          <div class="alert alert-danger">
+            <strong>Please fix the following:</strong>
+            <ul style="margin: 6px 0 0 18px;">
+              {% for err in errors %}
+                <li>{{ err }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <form method="post" action="/enroll" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <div class="field">
+            <label for="full_name">Full Name *</label>
+            <input id="full_name" name="full_name" required placeholder="e.g., Arjun Kumar" value="{{ form_data.get('full_name', '') }}">
+          </div>
+
+          <div class="field">
+            <label for="phone">Mobile Number (WhatsApp) *</label>
+            <input id="phone" name="phone" type="tel" required placeholder="+91 98765 43210" value="{{ form_data.get('phone', '') }}">
+          </div>
+
+          <div class="field">
+            <label for="email">Email Address *</label>
+            <input id="email" name="email" type="email" required placeholder="candidate@example.com" value="{{ form_data.get('email', '') }}">
+          </div>
+
+          <div class="field">
+            <label for="city">City / Location</label>
+            <input id="city" name="city" placeholder="Chennai" value="{{ form_data.get('city', 'Chennai') }}">
+          </div>
+
+          <div class="field">
+            <label for="college_or_org">College / Organization</label>
+            <input id="college_or_org" name="college_or_org" placeholder="e.g., MIT Chrompet / Company Name" value="{{ form_data.get('college_or_org', '') }}">
+          </div>
+
+          <div class="field">
+            <label for="qualification">Degree / Qualification</label>
+            <input id="qualification" name="qualification" placeholder="e.g., B.E CSE / B.Tech ECE / MCA" value="{{ form_data.get('qualification', '') }}">
+          </div>
+
+          <div class="field">
+            <label for="graduation_year">Year of Study / Graduation</label>
+            <input id="graduation_year" name="graduation_year" placeholder="e.g., 3rd Year / 2026" value="{{ form_data.get('graduation_year', '') }}">
+          </div>
+
+          <div class="field">
+            <label for="referral_source">How did you hear about us?</label>
+            <select id="referral_source" name="referral_source">
+              {% set ref = form_data.get('referral_source', 'Website') %}
+              {% for opt in ['Website', 'College Seminar', 'Friend / Referral', 'Instagram / LinkedIn', 'Google Maps / Walk-in'] %}
+                <option value="{{ opt }}" {% if ref == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="program_type">Program Type *</label>
+            <select id="program_type" name="program_type" required>
+              {% for p in program_types %}
+                <option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="course_track">Course / Specialization Track *</label>
+            <select id="course_track" name="course_track" required>
+              {% for c in course_tracks %}
+                <option value="{{ c }}" {% if selected_course == c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="learning_mode">Preferred Learning Mode *</label>
+            <select id="learning_mode" name="learning_mode" required>
+              {% set mode = form_data.get('learning_mode', learning_modes[0]) %}
+              {% for m in learning_modes %}
+                <option value="{{ m }}" {% if mode == m %}selected{% endif %}>{{ m }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="preferred_batch">Preferred Batch *</label>
+            <select id="preferred_batch" name="preferred_batch" required>
+              {% set batch = form_data.get('preferred_batch', batch_options[0]) %}
+              {% for b in batch_options %}
+                <option value="{{ b }}" {% if batch == b %}selected{% endif %}>{{ b }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field full">
+            <label for="goals_notes">Learning Goals / Project Requirements (Optional)</label>
+            <textarea id="goals_notes" name="goals_notes" rows="3" placeholder="Share your background, internship dates, or specific topics you want to focus on...">{{ form_data.get('goals_notes', '') }}</textarea>
+          </div>
+
+          <div class="field full" style="margin-top: 6px;">
+            <button type="submit" class="btn btn-gold" style="width: 100%; padding: 14px;">
+              Submit Candidate Enrollment &rarr;
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

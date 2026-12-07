@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Track Enrollment Status | NexAi Technologies{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container" style="max-width: 720px;">
+    <div class="card">
+      <span class="eyebrow">Candidate Status Lookup</span>
+      <h1 style="font-size: 1.7rem; margin-bottom: 8px;">Track Your Enrollment</h1>
+      <p style="color: var(--muted); margin-bottom: 22px;">
+        Enter your Enrollment Reference ID and the email address or 10-digit mobile number used during registration.
+      </p>
+
+      <form method="get" action="/track" class="form-grid" style="margin-bottom: 24px;">
+        <div class="field">
+          <label for="code">Enrollment Reference ID</label>
+          <input id="code" name="code" required placeholder="e.g., NEX-2026-0001" value="{{ code }}">
+        </div>
+        <div class="field">
+          <label for="contact">Registered Email or Mobile</label>
+          <input id="contact" name="contact" required placeholder="you@example.com or 9876543210" value="{{ contact }}">
+        </div>
+        <div class="field full">
+          <button type="submit" class="btn btn-blue">Check Status</button>
+        </div>
+      </form>
+
+      {% if searched and not matched %}
+        <div class="alert alert-warn">
+          No matching enrollment was found for that Reference ID and email/phone combination. Please verify your details or call +91 9363705038.
+        </div>
+      {% endif %}
+
+      {% if matched %}
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><th>Reference ID</th><td><strong>{{ matched.enrollment_code }}</strong></td></tr>
+              <tr><th>Candidate Name</th><td>{{ matched.full_name }}</td></tr>
+              <tr><th>Course Track</th><td>{{ matched.course_track }} ({{ matched.program_type }})</td></tr>
+              <tr><th>Learning Mode</th><td>{{ matched.learning_mode }} &middot; {{ matched.preferred_batch }}</td></tr>
+              <tr><th>Application Status</th><td><span class="status-pill st-{{ matched.status }}">{{ matched.status }}</span></td></tr>
+              <tr><th>Fee Status</th><td>{{ matched.payment_status }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

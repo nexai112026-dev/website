@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}{{ candidate.enrollment_code }} – {{ candidate.full_name }} | NexAi Portal{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    <div class="portal-header">
+      <div>
+        <a href="/portal" style="color: var(--blue-700); font-weight: 600; font-size: 0.9rem;">&larr; Back to Portal</a>
+        <h1 style="font-size: 1.8rem; margin-top: 6px;">
+          {{ candidate.full_name }}
+          <span class="status-pill st-{{ candidate.status }}" style="vertical-align: middle; margin-left: 8px;">{{ candidate.status }}</span>
+        </h1>
+        <p style="color: var(--muted); font-size: 0.92rem;">
+          Reference ID: <strong>{{ candidate.enrollment_code }}</strong> &middot;
+          Assigned Counselor: <strong>{{ candidate.assigned_to.full_name if candidate.assigned_to else 'Unassigned' }}</strong>
+        </p>
+      </div>
+
+      {% if not candidate.assigned_to_id %}
+        <form method="post" action="/portal/candidates/{{ candidate.id }}/claim">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-sm btn-gold">Claim Lead</button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if saved %}
+      <div class="alert alert-success">Changes saved successfully ({{ saved }}).</div>
+    {% endif %}
+
+    <div class="split-layout">
+      <!-- Left: Candidate Profile + Status Update + Notes -->
+      <div style="display: grid; gap: 20px;">
+        <div class="card">
+          <h2 style="font-size: 1.2rem; margin-bottom: 14px;">Candidate Profile</h2>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><th>Email</th><td>{{ candidate.email }}</td></tr>
+                <tr><th>Mobile</th><td>{{ candidate.phone }}</td></tr>
+                <tr><th>College / Org</th><td>{{ candidate.college_or_org or '-' }}</td></tr>
+                <tr><th>Qualification</th><td>{{ candidate.qualification or '-' }} ({{ candidate.graduation_year or '-' }})</td></tr>
+                <tr><th>City</th><td>{{ candidate.city }}</td></tr>
+                <tr><th>Program Type</th><td>{{ candidate.program_type }}</td></tr>
+                <tr><th>Course Track</th><td><strong>{{ candidate.course_track }}</strong></td></tr>
+                <tr><th>Mode &amp; Batch</th><td>{{ candidate.learning_mode }} &middot; {{ candidate.preferred_batch }}</td></tr>
+                <tr><th>Source</th><td>{{ candidate.referral_source }}</td></tr>
+                <tr><th>Candidate Goals</th><td>{{ candidate.goals_notes or '-' }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size: 1.2rem; margin-bottom: 14px;">Follow-Up Notes &amp; Call Log</h2>
+          <form method="post" action="/portal/candidates/{{ candidate.id }}/notes" class="form-grid">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field full">
+              <label for="note">Add Note</label>
+              <textarea id="note" name="note" rows="3" required placeholder="Summary of call, counseling feedback, demo scheduled..."></textarea>
+            </div>
+            <div class="field">
+              <label for="next_follow_up_date">Next Follow-Up Date</label>
+              <input id="next_follow_up_date" name="next_follow_up_date" type="date">
+            </div>
+            <div class="field" style="align-self: end;">
+              <button type="submit" class="btn btn-blue">Save Follow-Up Note</button>
+            </div>
+          </form>
+
+          <div class="note-list">
+            {% if not candidate.notes %}
+              <p style="color: var(--muted); font-size: 0.9rem;">No follow-up notes recorded yet.</p>
+            {% else %}
+              {% for n in candidate.notes %}
+                <div class="note-item">
+                  <div class="note-meta">
+                    <strong>{{ n.author.full_name if n.author else 'Staff' }}</strong>
+                    <span>
+                      {% if n.next_follow_up_date %}Next: {{ n.next_follow_up_date }} &middot; {% endif %}
+                      {{ n.created_at.strftime('%Y-%m-%d %H:%M') if n.created_at else '' }}
+                    </span>
+                  </div>
+                  <div>{{ n.note }}</div>
+                </div>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Role-Scoped Controls -->
+      <div style="display: grid; gap: 20px;">
+        <div class="card">
+          <h2 style="font-size: 1.2rem; margin-bottom: 12px;">Update Application Status</h2>
+          <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px;">
+            {% if current_user.role == 'employee' %}
+              Employees can progress leads through Contacted, Counselling, Enrolled, and Completed.
+            {% else %}
+              Update pipeline stage directly.
+            {% endif %}
+          </p>
+          <form method="post" action="/portal/candidates/{{ candidate.id }}/status" class="form-grid" style="grid-template-columns: 1fr;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field">
+              <label for="new_status">Pipeline Status</label>
+              <select id="new_status" name="new_status">
+                {% for s in statuses %}
+                  {% if current_user.role == 'admin' or s != 'Dropped' %}
+                    <option value="{{ s }}" {% if candidate.status == s %}selected{% endif %}>{{ s }}</option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-blue">Update Status</button>
+          </form>
+        </div>
+
+        {% if current_user.role == 'admin' %}
+          <div class="card" style="border-color: #fde68a;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+              <h2 style="font-size: 1.2rem;">Admin Controls</h2>
+              <span class="role-badge role-admin">Admin Only</span>
+            </div>
+
+            <form method="post" action="/admin/candidates/{{ candidate.id }}/update" class="form-grid">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+              <div class="field full">
+                <label for="assigned_to_id">Assign Counselor / Employee</label>
+                <select id="assigned_to_id" name="assigned_to_id">
+                  <option value="">-- Unassigned --</option>
+                  {% for staff in staff_members %}
+                    <option value="{{ staff.id }}" {% if candidate.assigned_to_id == staff.id %}selected{% endif %}>
+                      {{ staff.full_name }} ({{ staff.role }})
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="program_type">Program Type</label>
+                <select id="program_type" name="program_type">
+                  {% for p in program_types %}
+                    <option value="{{ p }}" {% if candidate.program_type == p %}selected{% endif %}>{{ p }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="course_track">Course Track</label>
+                <select id="course_track" name="course_track">
+                  {% for c in course_tracks %}
+                    <option value="{{ c }}" {% if candidate.course_track == c %}selected{% endif %}>{{ c }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="learning_mode">Learning Mode</label>
+                <select id="learning_mode" name="learning_mode">
+                  {% for m in learning_modes %}
+                    <option value="{{ m }}" {% if candidate.learning_mode == m %}selected{% endif %}>{{ m }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="preferred_batch">Batch</label>
+                <select id="preferred_batch" name="preferred_batch">
+                  {% for b in batch_options %}
+                    <option value="{{ b }}" {% if candidate.preferred_batch == b %}selected{% endif %}>{{ b }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="admin_status">Status</label>
+                <select id="admin_status" name="status">
+                  {% for s in statuses %}
+                    <option value="{{ s }}" {% if candidate.status == s %}selected{% endif %}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="payment_status">Payment Status</label>
+                <select id="payment_status" name="payment_status">
+                  {% for ps in payment_statuses %}
+                    <option value="{{ ps }}" {% if candidate.payment_status == ps %}selected{% endif %}>{{ ps }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="fee_amount">Total Fee (&#8377;)</label>
+                <input id="fee_amount" name="fee_amount" type="number" step="0.01" min="0" value="{{ candidate.fee_amount }}">
+              </div>
+
+              <div class="field">
+                <label for="amount_paid">Amount Paid (&#8377;)</label>
+                <input id="amount_paid" name="amount_paid" type="number" step="0.01" min="0" value="{{ candidate.amount_paid }}">
+              </div>
+
+              <div class="field full">
+                <button type="submit" class="btn btn-gold" style="width: 100%;">Save All Admin Changes</button>
+              </div>
+            </form>
+
+            <form method="post" action="/admin/candidates/{{ candidate.id }}/delete" style="margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px;"
+                  onsubmit="return confirm('Permanently delete this candidate enrollment?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-sm btn-danger" style="width: 100%;">Delete Candidate Record</button>
+            </form>
+          </div>
+        {% else %}
+          <div class="card">
+            <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Role Scope</h3>
+            <p style="color: var(--muted); font-size: 0.9rem;">
+              Financial fee edits, counselor reassignments, and record deletion require an <strong>Administrator</strong> account.
+            </p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

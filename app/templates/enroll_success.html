@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Enrollment Confirmed | NexAi Technologies{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container" style="max-width: 760px;">
+    <div class="card" style="padding: 36px;">
+      <div class="alert alert-success" style="margin-bottom: 22px;">
+        <strong>Enrollment Submitted Successfully!</strong> Your registration is recorded in our admissions system.
+      </div>
+
+      <h1 style="font-size: 1.85rem; margin-bottom: 8px;">Welcome, {{ enrollment.full_name }}!</h1>
+      <p style="color: var(--muted); margin-bottom: 24px;">
+        Save your Enrollment Reference ID below. Our admissions counselor will contact you shortly regarding batch schedules and onboarding.
+      </p>
+
+      <div style="background: var(--bg); border: 1.5px dashed var(--blue-600); border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 24px;">
+        <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);">
+          Enrollment Reference ID
+        </div>
+        <div style="font: 800 2rem 'Plus Jakarta Sans', sans-serif; color: var(--blue-700); margin-top: 4px;">
+          {{ enrollment.enrollment_code }}
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom: 26px;">
+        <table>
+          <tbody>
+            <tr><th>Candidate</th><td>{{ enrollment.full_name }}</td></tr>
+            <tr><th>Email / Mobile</th><td>{{ enrollment.email }} &middot; {{ enrollment.phone }}</td></tr>
+            <tr><th>Program Type</th><td>{{ enrollment.program_type }}</td></tr>
+            <tr><th>Course Track</th><td><strong>{{ enrollment.course_track }}</strong></td></tr>
+            <tr><th>Mode &amp; Batch</th><td>{{ enrollment.learning_mode }} &middot; {{ enrollment.preferred_batch }}</td></tr>
+            <tr><th>Current Status</th><td><span class="status-pill st-{{ enrollment.status }}">{{ enrollment.status }}</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+        <a href="/track?code={{ enrollment.enrollment_code }}&contact={{ enrollment.email }}" class="btn btn-blue">Track Application Status</a>
+        <a href="/enroll" class="btn btn-outline">Register Another Candidate</a>
+        <a href="/" class="btn btn-outline">Back to Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Staff &amp; Role Management | NexAi Admin{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    <div class="portal-header">
+      <div>
+        <a href="/portal" style="color: var(--blue-700); font-weight: 600; font-size: 0.9rem;">&larr; Back to Portal</a>
+        <h1 style="font-size: 1.8rem; margin-top: 6px;">Staff &amp; Role Management</h1>
+        <p style="color: var(--muted);">Create Employee and Admin accounts, manage roles, or deactivate access.</p>
+      </div>
+      <div class="portal-nav">
+        <a href="/admin/audit" class="btn btn-sm btn-outline">Audit Log</a>
+      </div>
+    </div>
+
+    {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+    {% if err %}<div class="alert alert-danger">{{ err }}</div>{% endif %}
+
+    <div class="split-layout">
+      <div class="card">
+        <h2 style="font-size: 1.2rem; margin-bottom: 16px;">Add Staff Member</h2>
+        <form method="post" action="/admin/users/create" class="form-grid" style="grid-template-columns: 1fr;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <div class="field">
+            <label for="full_name">Full Name *</label>
+            <input id="full_name" name="full_name" required placeholder="e.g., Priya Sharma">
+          </div>
+          <div class="field">
+            <label for="email">Work Email *</label>
+            <input id="email" name="email" type="email" required placeholder="priya@nexaiedu.in">
+          </div>
+          <div class="field">
+            <label for="password">Initial Password (min 8 chars) *</label>
+            <input id="password" name="password" type="password" minlength="8" required>
+          </div>
+          <div class="field">
+            <label for="role">Role *</label>
+            <select id="role" name="role">
+              <option value="employee">Employee (Admissions / Counselor)</option>
+              <option value="admin">Admin (Full Control)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="department">Department</label>
+            <input id="department" name="department" value="Admissions & Training">
+          </div>
+          <div class="field">
+            <label for="phone">Phone</label>
+            <input id="phone" name="phone" placeholder="+91">
+          </div>
+          <button type="submit" class="btn btn-gold">Create Staff Account</button>
+        </form>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Staff Member</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td>
+                  <div style="font-weight: 600;">{{ u.full_name }}</div>
+                  <div style="font-size: 0.82rem; color: var(--muted);">{{ u.email }} &middot; {{ u.department }}</div>
+                </td>
+                <td><span class="role-badge role-{{ u.role }}">{{ u.role }}</span></td>
+                <td>
+                  {% if u.is_active %}
+                    <span class="status-pill st-Enrolled">Active</span>
+                  {% else %}
+                    <span class="status-pill st-Dropped">Inactive</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if u.id != current_user.id %}
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                      <form method="post" action="/admin/users/{{ u.id }}/role" style="display: inline-flex; gap: 6px;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <select name="role" style="padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); font-size: 0.82rem;">
+                          <option value="employee" {% if u.role == 'employee' %}selected{% endif %}>employee</option>
+                          <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>admin</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline">Save Role</button>
+                      </form>
+                      <form method="post" action="/admin/users/{{ u.id }}/toggle" style="display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-sm btn-outline">
+                          {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                        </button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <span style="color: var(--muted); font-size: 0.82rem;">Current Session</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

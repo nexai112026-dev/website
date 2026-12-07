@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Audit Log | NexAi Admin{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    <div class="portal-header">
+      <div>
+        <a href="/portal" style="color: var(--blue-700); font-weight: 600; font-size: 0.9rem;">&larr; Back to Portal</a>
+        <h1 style="font-size: 1.8rem; margin-top: 6px;">System Audit Log</h1>
+        <p style="color: var(--muted);">Recent candidate enrollments, staff logins, status updates, and admin actions.</p>
+      </div>
+      <div class="portal-nav">
+        <a href="/admin/users" class="btn btn-sm btn-outline">Manage Staff</a>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp (UTC)</th>
+            <th>Actor</th>
+            <th>Role</th>
+            <th>Action</th>
+            <th>Target</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td style="white-space: nowrap; font-size: 0.82rem; color: var(--muted);">
+                {{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else '' }}
+              </td>
+              <td>{{ log.actor_email }}</td>
+              <td><span class="role-badge role-{{ 'admin' if log.actor_role == 'admin' else 'employee' }}">{{ log.actor_role }}</span></td>
+              <td><strong>{{ log.action }}</strong></td>
+              <td>{{ log.target_type }}:{{ log.target_id }}</td>
+              <td>{{ log.details }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Staff Login | NexAi Technologies{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container" style="max-width: 480px;">
+    <div class="card" style="padding: 34px;">
+      <span class="eyebrow">Role-Based Portal</span>
+      <h1 style="font-size: 1.7rem; margin-bottom: 8px;">Staff &amp; Admin Sign In</h1>
+      <p style="color: var(--muted); font-size: 0.94rem; margin-bottom: 22px;">
+        Sign in with your NexAi staff credentials. Administrators get full control; Employees get scoped candidate follow-up features.
+      </p>
+
+      {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="/login" class="form-grid" style="grid-template-columns: 1fr;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="field">
+          <label for="email">Work Email</label>
+          <input id="email" name="email" type="email" required placeholder="name@nexaiedu.in" value="{{ email }}">
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required placeholder="Enter password">
+        </div>
+
+        <button type="submit" class="btn btn-blue" style="width: 100%; margin-top: 6px;">
+          Sign In to Portal &rarr;
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

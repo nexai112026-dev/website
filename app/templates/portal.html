@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Staff Portal | NexAi Technologies{% endblock %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+    <div class="portal-header">
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+          <span class="role-badge role-{{ current_user.role }}">{{ current_user.role }}</span>
+          <span style="color: var(--muted); font-size: 0.88rem;">{{ current_user.department }}</span>
+        </div>
+        <h1 style="font-size: 1.85rem;">Welcome, {{ current_user.full_name }}</h1>
+        <p style="color: var(--muted); font-size: 0.94rem;">
+          {% if current_user.role == 'admin' %}
+            Full Administrator control: manage all candidates, assign counselors, track fees, export CSVs, and manage staff roles.
+          {% else %}
+            Employee workspace: view your assigned candidates, claim unassigned leads, update counselling status, and log follow-up notes.
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="portal-nav">
+        <a href="/enroll" class="btn btn-sm btn-gold">+ Register Candidate</a>
+        {% if current_user.role == 'admin' %}
+          <a href="/admin/users" class="btn btn-sm btn-outline">Manage Staff</a>
+          <a href="/admin/audit" class="btn btn-sm btn-outline">Audit Log</a>
+          <a href="/admin/export.csv?status_filter={{ status_filter }}&course_filter={{ course_filter }}" class="btn btn-sm btn-blue">Export CSV</a>
+        {% endif %}
+        <form method="post" action="/logout" style="display: inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-sm btn-outline">Sign Out</button>
+        </form>
+      </div>
+    </div>
+
+    {% if not is_postgres %}
+      <div class="alert alert-warn">
+        <strong>Development Database Mode:</strong> Running on local SQLite fallback. Set <code>DATABASE_URL=postgresql+psycopg://...</code> in <code>.env</code> to connect PostgreSQL.
+      </div>
+    {% endif %}
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">{% if current_user.role == 'admin' %}Total Registrations{% else %}My Assigned Candidates{% endif %}</div>
+        <div class="kpi-value">{{ kpis.total }}</div>
+        <div class="kpi-sub">All recorded applications</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">{% if current_user.role == 'admin' %}New Leads{% else %}Active Pipeline{% endif %}</div>
+        <div class="kpi-value">{{ kpis.new_or_active }}</div>
+        <div class="kpi-sub">Needs follow-up</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Enrolled</div>
+        <div class="kpi-value">{{ kpis.enrolled }}</div>
+        <div class="kpi-sub">Confirmed admissions</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Unassigned Queue</div>
+        <div class="kpi-value">{{ kpis.unassigned }}</div>
+        <div class="kpi-sub">Ready to claim / assign</div>
+      </div>
+      {% if current_user.role == 'admin' %}
+        <div class="kpi-card">
+          <div class="kpi-label">Fees Collected</div>
+          <div class="kpi-value">&#8377;{{ "{:,.0f}".format(kpis.revenue) }}</div>
+          <div class="kpi-sub">Admin financial view</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Staff</div>
+          <div class="kpi-value">{{ kpis.staff }}</div>
+          <div class="kpi-sub"><a href="/admin/users" style="color: var(--blue-700); font-weight: 600;">Manage accounts &rarr;</a></div>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if current_user.role == 'admin' and course_breakdown %}
+      <div class="card" style="margin-bottom: 22px; padding: 18px 22px;">
+        <div style="font: 700 0.84rem 'Plus Jakarta Sans', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 10px;">
+          Enrollments by Track
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          {% for track, cnt in course_breakdown %}
+            <span style="background: var(--bg); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; font-size: 0.86rem;">
+              <strong>{{ track }}</strong>: {{ cnt }}
+            </span>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Search & Filters -->
+    <form method="get" action="/portal" class="filter-bar">
+      <input type="text" name="q" placeholder="Search name, code, phone, email, college..." value="{{ q }}" style="min-width: 260px; flex: 1;">
+      <select name="scope">
+        <option value="all" {% if scope == 'all' %}selected{% endif %}>
+          {% if current_user.role == 'admin' %}All Candidates{% else %}Assigned + Unassigned{% endif %}
+        </option>
+        {% if current_user.role == 'employee' %}
+          <option value="mine" {% if scope == 'mine' %}selected{% endif %}>Only My Assigned</option>
+        {% endif %}
+        <option value="unassigned" {% if scope == 'unassigned' %}selected{% endif %}>Unassigned Leads Only</option>
+      </select>
+      <select name="status_filter">
+        <option value="">All Statuses</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <select name="course_filter">
+        <option value="">All Course Tracks</option>
+        {% for c in course_tracks %}
+          <option value="{{ c }}" {% if course_filter == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-blue">Filter</button>
+      <a href="/portal" class="btn btn-sm btn-outline">Reset</a>
+    </form>
+
+    <!-- Candidates Table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ref ID</th>
+            <th>Candidate</th>
+            <th>Track &amp; Program</th>
+            <th>Mode / Batch</th>
+            <th>Status</th>
+            {% if current_user.role == 'admin' %}
+              <th>Fee / Payment</th>
+            {% endif %}
+            <th>Assigned To</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if not candidates %}
+            <tr>
+              <td colspan="{% if current_user.role == 'admin' %}8{% else %}7{% endif %}" style="text-align: center; color: var(--muted); padding: 34px;">
+                No matching candidate enrollments found.
+              </td>
+            </tr>
+          {% else %}
+            {% for c in candidates %}
+              <tr>
+                <td><strong>{{ c.enrollment_code }}</strong></td>
+                <td>
+                  <div style="font-weight: 600;">{{ c.full_name }}</div>
+                  <div style="font-size: 0.8rem; color: var(--muted);">{{ c.phone }} &middot; {{ c.email }}</div>
+                  {% if c.college_or_org %}
+                    <div style="font-size: 0.78rem; color: var(--muted);">{{ c.college_or_org }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  <div style="font-weight: 600;">{{ c.course_track }}</div>
+                  <div style="font-size: 0.8rem; color: var(--muted);">{{ c.program_type }}</div>
+                </td>
+                <td>
+                  <div>{{ c.learning_mode }}</div>
+                  <div style="font-size: 0.8rem; color: var(--muted);">{{ c.preferred_batch }}</div>
+                </td>
+                <td><span class="status-pill st-{{ c.status }}">{{ c.status }}</span></td>
+                {% if current_user.role == 'admin' %}
+                  <td>
+                    <div>{{ c.payment_status }}</div>
+                    <div style="font-size: 0.8rem; color: var(--muted);">&#8377;{{ c.amount_paid }} / &#8377;{{ c.fee_amount }}</div>
+                  </td>
+                {% endif %}
+                <td>
+                  {% if c.assigned_to %}
+                    <span>{{ c.assigned_to.full_name }}</span>
+                  {% else %}
+                    <span style="color: var(--warn-ink); font-weight: 600;">Unassigned</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <a href="/portal/candidates/{{ c.id }}" class="btn btn-sm btn-outline">Open</a>
+                    {% if not c.assigned_to_id and current_user.role == 'employee' %}
+                      <form method="post" action="/portal/candidates/{{ c.id }}/claim" style="display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-sm btn-blue">Claim</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

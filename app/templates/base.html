@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}NexAi Technologies | AI Products, Training &amp; Internships – Chennai{% endblock %}</title>
+  <meta name="description" content="NexAi Technologies – AI product development, college training programs, student internships, AI/ML/DL, Embedded Systems, VLSI training, practical projects and digital marketing in Chrompet, Chennai.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <header id="hdr" class="site-header {% block header_class %}{% endblock %}">
+    <div class="container nav">
+      <a href="/" class="brand">
+        <img src="/static/images/nexai-logo.jpg" alt="NexAi Technologies">
+        <div class="brand-text">
+          <span class="brand-name">NexAi Technologies</span>
+          <span class="brand-sub">AI Products &amp; Deep-Tech Academy</span>
+        </div>
+      </a>
+
+      <ul id="menu" class="nav-links">
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#services">Services</a></li>
+        <li><a href="/#courses">Courses</a></li>
+        <li><a href="/#programs">Programs</a></li>
+        <li><a href="/track">Track Status</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        {% if current_user %}
+          <a href="/portal" class="btn btn-sm btn-outline">
+            Portal ({{ current_user.role | upper }})
+          </a>
+        {% else %}
+          <a href="/login" class="btn btn-sm btn-outline">Staff Login</a>
+        {% endif %}
+        <a href="/enroll" class="btn btn-sm btn-gold">Enroll Now</a>
+      </div>
+
+      <button class="burger" id="burger" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="foot-grid">
+        <div class="foot-brand">
+          <img src="/static/images/nexai-logo.jpg" alt="NexAi Technologies">
+          <p>AI product engineering and industry-aligned training in AI, ML, Deep Learning, Embedded Systems, VLSI, and Digital Marketing.</p>
+        </div>
+        <div>
+          <h4>Platform</h4>
+          <ul>
+            <li><a href="/#about">About NexAi</a></li>
+            <li><a href="/#courses">Course Tracks</a></li>
+            <li><a href="/enroll">Candidate Enrollment</a></li>
+            <li><a href="/track">Track Application</a></li>
+            <li><a href="/login">Staff &amp; Admin Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Specializations</h4>
+          <ul>
+            <li><a href="/enroll?course=AI+%2F+ML+%2F+Deep+Learning">AI · ML · Deep Learning</a></li>
+            <li><a href="/enroll?course=Embedded+System+Design">Embedded Systems &amp; IoT</a></li>
+            <li><a href="/enroll?course=VLSI+Design">VLSI &amp; RTL Design</a></li>
+            <li><a href="/enroll?course=Digital+Marketing">Digital Marketing</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Chennai Centre</h4>
+          <p>Flat No. 18, 14th Cross Extension,<br>Ezhumalai Nagar New Colony,<br>Chrompet, Chennai – 600044</p>
+          <p style="margin-top: 10px;"><a href="mailto:deva@nexaiedu.in">deva@nexaiedu.in</a> · <a href="tel:9363705038">+91 9363705038</a></p>
+        </div>
+      </div>
+      <div class="foot-copy">
+        &copy; 2026 NexAi Technologies (nexaiedu.in). All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: nexai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nexai_edu
+      POSTGRES_USER: nexai
+      POSTGRES_PASSWORD: nexai_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - nexai_pgdata:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexai -d nexai_edu"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    container_name: nexai-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: production
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-use-64-chars}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DATABASE_URL: postgresql+psycopg://nexai:nexai_secret@db:5432/nexai_edu
+      SEED_DEFAULT_USERS: ${SEED_DEFAULT_USERS:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexaiedu.in}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@NexAi2026}
+      EMPLOYEE_EMAIL: ${EMPLOYEE_EMAIL:-counselor@nexaiedu.in}
+      EMPLOYEE_PASSWORD: ${EMPLOYEE_PASSWORD:-Staff@NexAi2026}
+
+volumes:
+  nexai_pgdata:
