@@ -31,10 +31,10 @@ class Settings(BaseSettings):
     SEED_DEFAULT_USERS: bool = True
     ADMIN_EMAIL: str = "admin@nexaiedu.in"
     ADMIN_PASSWORD: str = "Admin@NexAi2026"
-    ADMIN_NAME: str = "Deva (Admin)"
-    EMPLOYEE_EMAIL: str = "counselor@nexaiedu.in"
-    EMPLOYEE_PASSWORD: str = "Staff@NexAi2026"
-    EMPLOYEE_NAME: str = "Admissions Counselor"
+    ADMIN_NAME: str = "Dharshini (Admin)"
+    EMPLOYEE_EMAIL: str = "support@nexaiedu.in"
+    EMPLOYEE_PASSWORD: str = "support@NexAi2026"
+    EMPLOYEE_NAME: str = "Prakash (Support)"
 
     @property
     def resolved_database_url(self) -> str:
