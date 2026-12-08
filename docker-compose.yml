@@ -1,6 +1,10 @@
+version: '3.8'
+
 services:
   web:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: nexai-web
     restart: unless-stopped
     depends_on:
