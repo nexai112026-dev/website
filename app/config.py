@@ -36,6 +36,22 @@ class Settings(BaseSettings):
     EMPLOYEE_PASSWORD: str = "support@NexAi2026"
     EMPLOYEE_NAME: str = "Prakash (Support)"
 
+    # Email / SMTP settings (set SMTP_HOST & credentials to enable student confirmation emails)
+    PUBLIC_BASE_URL: str = "https://nexaiedu.in"
+    SMTP_HOST: str = "smtp.hostinger.com"
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = "deva@nexaiedu.in"
+    SMTP_PASSWORD: str = "NexAi123!"
+    SMTP_FROM_EMAIL: str = "inquiries@nexaiedu.in"
+    SMTP_FROM_NAME: str = "NexAi Technologies"
+    INQUIRIES_EMAIL: str = "inquiries@nexaiedu.in"
+    SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.SMTP_HOST.strip())
+
     @property
     def resolved_database_url(self) -> str:
         return normalize_database_url(self.DATABASE_URL)

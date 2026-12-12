@@ -1,19 +1,21 @@
 import re
 from pathlib import Path
+import smtplib
 
 from fastapi.testclient import TestClient
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.config import normalize_database_url
+import app.main as app_main
+from app.config import Settings, get_settings, normalize_database_url
 from app.database import Base, get_db
 from app.main import app
 from app.services import seed_initial_users
 
 
 @pytest.fixture()
-def client(tmp_path: Path):
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     db_path = tmp_path / "test_nexai.db"
     test_engine = create_engine(
         f"sqlite:///{db_path}",
@@ -23,6 +25,9 @@ def client(tmp_path: Path):
         bind=test_engine, autoflush=False, autocommit=False, expire_on_commit=False
     )
     Base.metadata.create_all(bind=test_engine)
+
+    monkeypatch.setattr(app_main, "engine", test_engine)
+    monkeypatch.setattr(app_main, "SessionLocal", TestingSessionLocal)
 
     with TestingSessionLocal() as db:
         seed_initial_users(db)
@@ -174,7 +179,8 @@ def test_rbac_employee_vs_admin(client: TestClient):
     assert r2.status_code == 200
 
     # Login as Employee
-    emp_login = _login(client, "counselor@nexaiedu.in", "Staff@NexAi2026")
+    settings = get_settings()
+    emp_login = _login(client, settings.EMPLOYEE_EMAIL, settings.EMPLOYEE_PASSWORD)
     assert emp_login.status_code == 303
 
     portal = client.get("/portal")
@@ -224,7 +230,7 @@ def test_rbac_employee_vs_admin(client: TestClient):
 
     # Sign out and login as Admin
     client.post("/logout", data={"csrf_token": csrf_emp})
-    adm_login = _login(client, "admin@nexaiedu.in", "Admin@NexAi2026")
+    adm_login = _login(client, settings.ADMIN_EMAIL, settings.ADMIN_PASSWORD)
     assert adm_login.status_code == 303
 
     adm_portal = client.get("/portal")
@@ -288,3 +294,128 @@ def test_rbac_employee_vs_admin(client: TestClient):
     del_ok = client.post("/admin/candidates/2/delete", data={"csrf_token": csrf_adm}, follow_redirects=True)
     assert del_ok.status_code == 200
     assert "Candidate Two" not in del_ok.text
+
+
+def test_enrollment_sends_confirmation_email_when_smtp_configured(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    sent_messages = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=15):
+            self.host = host
+            self.port = port
+            self.tls_called = False
+            self.logged_in = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def starttls(self):
+            self.tls_called = True
+
+        def login(self, username, password):
+            self.logged_in = (username, password)
+
+        def send_message(self, msg):
+            sent_messages.append((self, msg))
+
+    test_settings = Settings(
+        SMTP_HOST="smtp.example.com",
+        SMTP_PORT=587,
+        SMTP_USERNAME="noreply@nexaiedu.in",
+        SMTP_PASSWORD="app-password",
+        SMTP_FROM_EMAIL="deva@nexaiedu.in",
+        SMTP_USE_TLS=True,
+        SMTP_USE_SSL=False,
+        PUBLIC_BASE_URL="https://nexaiedu.in",
+    )
+    monkeypatch.setattr("app.email_service.get_settings", lambda: test_settings)
+    monkeypatch.setattr("app.routes.public.get_settings", lambda: test_settings)
+    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
+
+    csrf = _extract_csrf(client.get("/enroll").text)
+    resp = client.post(
+        "/enroll",
+        data={
+            "csrf_token": csrf,
+            "full_name": "Ananya Iyer",
+            "email": "ananya@example.com",
+            "phone": "+91 9876543211",
+            "college_or_org": "Anna University",
+            "qualification": "B.Tech AI & DS",
+            "graduation_year": "2027",
+            "city": "Chennai",
+            "program_type": "Student Internship",
+            "course_track": "AI / ML / Deep Learning",
+            "learning_mode": "Classroom (Chrompet)",
+            "preferred_batch": "Weekday Morning",
+            "goals_notes": "Want hands-on <GenAI> & LLMs",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert "emailed to" in resp.text
+    assert "ananya@example.com" in resp.text
+
+    assert len(sent_messages) == 2
+    student_smtp, student_msg = sent_messages[0]
+    inquiries_smtp, inquiries_msg = sent_messages[1]
+    assert student_smtp is inquiries_smtp  # Sent over same SMTP session
+    assert student_smtp.tls_called is True
+    assert student_smtp.logged_in == ("noreply@nexaiedu.in", "app-password")
+
+    assert student_msg["To"] == "ananya@example.com"
+    assert "NEX-" in student_msg["Subject"]
+    assert "AI / ML / Deep Learning" in student_msg["Subject"]
+
+    assert inquiries_msg["To"] == "inquiries@nexaiedu.in"
+    assert inquiries_msg["Reply-To"] == "ananya@example.com"
+    assert "Ananya Iyer" in inquiries_msg["Subject"]
+
+    plain_part = student_msg.get_body(preferencelist=("plain",)).get_content()
+    html_part = student_msg.get_body(preferencelist=("html",)).get_content()
+    inquiries_plain = inquiries_msg.get_body(preferencelist=("plain",)).get_content()
+    assert "Ananya Iyer" in plain_part
+    assert "Anna University" in plain_part
+    assert "Referral Source:" in inquiries_plain
+    assert "&lt;GenAI&gt;" in html_part
+    assert "<GenAI>" not in html_part
+
+
+def test_enrollment_succeeds_even_if_smtp_fails(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    class FailingSMTP:
+        def __init__(self, *args, **kwargs):
+            raise OSError("SMTP unreachable")
+
+    test_settings = Settings(
+        SMTP_HOST="smtp.example.com",
+        SMTP_PORT=587,
+        SMTP_FROM_EMAIL="deva@nexaiedu.in",
+    )
+    monkeypatch.setattr("app.email_service.get_settings", lambda: test_settings)
+    monkeypatch.setattr("app.routes.public.get_settings", lambda: test_settings)
+    monkeypatch.setattr(smtplib, "SMTP", FailingSMTP)
+
+    csrf = _extract_csrf(client.get("/enroll").text)
+    resp = client.post(
+        "/enroll",
+        data={
+            "csrf_token": csrf,
+            "full_name": "Vikram Raj",
+            "email": "vikram@example.com",
+            "phone": "9876543212",
+            "program_type": "Certification Course",
+            "course_track": "VLSI Design",
+            "learning_mode": "Online Live",
+            "preferred_batch": "Weekend",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert "Enrollment Submitted Successfully!" in resp.text

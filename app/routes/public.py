@@ -1,13 +1,15 @@
 import re
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user_optional, verify_csrf
+from app.config import get_settings
 from app.database import get_db
+from app.email_service import EnrollmentEmailPayload, send_enrollment_confirmation_email
 from app.models import (
     BATCH_OPTIONS,
     COURSE_TRACKS,
@@ -59,6 +61,7 @@ def enroll_page(
 @router.post("/enroll", response_class=HTMLResponse)
 def submit_enrollment(
     request: Request,
+    background_tasks: BackgroundTasks,
     csrf_token: str = Form(default=""),
     full_name: str = Form(default=""),
     email: str = Form(default=""),
@@ -171,6 +174,25 @@ def submit_enrollment(
     )
     db.commit()
 
+    email_payload = EnrollmentEmailPayload(
+        enrollment_code=enrollment.enrollment_code,
+        full_name=enrollment.full_name,
+        email=enrollment.email,
+        phone=enrollment.phone,
+        college_or_org=enrollment.college_or_org,
+        qualification=enrollment.qualification,
+        graduation_year=enrollment.graduation_year,
+        city=enrollment.city,
+        program_type=enrollment.program_type,
+        course_track=enrollment.course_track,
+        learning_mode=enrollment.learning_mode,
+        preferred_batch=enrollment.preferred_batch,
+        goals_notes=enrollment.goals_notes,
+        referral_source=enrollment.referral_source,
+        status=enrollment.status,
+    )
+    background_tasks.add_task(send_enrollment_confirmation_email, email_payload)
+
     return RedirectResponse(url=f"/enroll/success/{enrollment.enrollment_code}", status_code=303)
 
 
@@ -193,6 +215,7 @@ def enrollment_success(
         {
             "current_user": user,
             "enrollment": enrollment,
+            "email_enabled": get_settings().email_enabled,
         },
     )
 

@@ -23,3 +23,13 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@NexAi2026}
       EMPLOYEE_EMAIL: ${EMPLOYEE_EMAIL:-support@nexaiedu.in}
       EMPLOYEE_PASSWORD: ${EMPLOYEE_PASSWORD:-support@NexAi2026}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://nexaiedu.in}
+      SMTP_HOST: ${SMTP_HOST:-smtp.hostinger.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-deva@nexaiedu.in}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-NexAi123!}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-inquiries@nexaiedu.in}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-NexAi Technologies}
+      INQUIRIES_EMAIL: ${INQUIRIES_EMAIL:-inquiries@nexaiedu.in}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}

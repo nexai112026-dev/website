@@ -11,7 +11,11 @@
 
       <h1 style="font-size: 1.85rem; margin-bottom: 8px;">Welcome, {{ enrollment.full_name }}!</h1>
       <p style="color: var(--muted); margin-bottom: 24px;">
-        Save your Enrollment Reference ID below. Our admissions counselor will contact you shortly regarding batch schedules and onboarding.
+        Save your Enrollment Reference ID below.
+        {% if email_enabled %}
+          A copy of your enrollment details has been emailed to <strong>{{ enrollment.email }}</strong>.
+        {% endif %}
+        Our admissions counselor will contact you shortly regarding batch schedules and onboarding.
       </p>
 
       <div style="background: var(--bg); border: 1.5px dashed var(--blue-600); border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 24px;">
