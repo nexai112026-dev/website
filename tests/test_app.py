@@ -419,3 +419,25 @@ def test_enrollment_succeeds_even_if_smtp_fails(
     )
     assert resp.status_code == 200
     assert "Enrollment Submitted Successfully!" in resp.text
+
+
+def test_five_course_detail_pages_are_available(client: TestClient):
+    courses = {
+        "/courses/artificial-intelligence": "Artificial Intelligence",
+        "/courses/machine-learning": "Machine Learning",
+        "/courses/embedded-systems": "Embedded Systems",
+        "/courses/vlsi-design": "VLSI Design",
+        "/courses/digital-marketing": "Digital Marketing",
+    }
+    for path, title in courses.items():
+        response = client.get(path)
+        assert response.status_code == 200
+        assert title in response.text
+        assert "/enroll?course=" in response.text
+
+
+def test_new_course_tracks_are_available_in_enrollment(client: TestClient):
+    response = client.get("/enroll")
+    assert response.status_code == 200
+    for title in ["Artificial Intelligence", "Machine Learning", "Embedded System Design", "VLSI Design", "Digital Marketing"]:
+        assert f'value="{title}"' in response.text

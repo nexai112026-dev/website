@@ -23,7 +23,75 @@ from app.templating import render_template
 
 router = APIRouter()
 
+
+COURSE_CATALOG = {
+    "artificial-intelligence": {
+        "title": "Artificial Intelligence",
+        "subtitle": "Build intelligent applications with modern AI systems.",
+        "image": "course-ai.svg",
+        "track": "Artificial Intelligence",
+        "overview": "Learn the foundations of AI and build practical applications using modern model APIs, generative AI workflows and responsible AI practices.",
+        "topics": ["AI foundations and problem solving", "Python for AI applications", "Prompt engineering and LLM APIs", "Generative AI application patterns", "AI agents and workflow automation", "Responsible AI and evaluation", "Deployment with FastAPI", "Industry-oriented AI capstone"],
+        "tools": ["Python", "Jupyter", "OpenAI-compatible APIs", "Hugging Face", "FastAPI", "Git"],
+    },
+    "machine-learning": {
+        "title": "Machine Learning",
+        "subtitle": "Turn data into predictive models and measurable insights.",
+        "image": "course-ml.svg",
+        "track": "Machine Learning",
+        "overview": "Develop a practical understanding of data preparation, model training, evaluation and deployment using widely adopted machine-learning tools.",
+        "topics": ["Python, NumPy and Pandas", "Data cleaning and visualisation", "Supervised learning algorithms", "Unsupervised learning", "Feature engineering and model selection", "Model evaluation and tuning", "Neural network fundamentals", "Predictive analytics capstone"],
+        "tools": ["Python", "Pandas", "NumPy", "Scikit-learn", "Matplotlib", "Jupyter"],
+    },
+    "embedded-systems": {
+        "title": "Embedded Systems",
+        "subtitle": "Connect software with real-world electronic systems.",
+        "image": "course-embedded.svg",
+        "track": "Embedded System Design",
+        "overview": "Learn embedded programming and hardware interfacing through microcontroller-based lab exercises and connected-device projects.",
+        "topics": ["Embedded C programming", "Microcontroller architecture", "GPIO, timers and interrupts", "UART, SPI and I2C protocols", "Sensor and actuator interfacing", "ARM and RTOS fundamentals", "IoT connectivity and telemetry", "Hardware mini-project"],
+        "tools": ["Embedded C", "8051", "ARM", "Arduino", "Raspberry Pi", "ESP32"],
+    },
+    "vlsi-design": {
+        "title": "VLSI Design",
+        "subtitle": "Explore digital design, RTL verification and semiconductor workflows.",
+        "image": "course-vlsi.svg",
+        "track": "VLSI Design",
+        "overview": "Build a foundation in digital electronics, HDL-based RTL design, simulation, verification and FPGA implementation.",
+        "topics": ["Digital design fundamentals", "Verilog HDL coding", "RTL design and simulation", "Testbench development", "SystemVerilog fundamentals", "FPGA implementation", "Timing and physical design concepts", "VLSI capstone project"],
+        "tools": ["Verilog", "SystemVerilog", "EDA Playground", "Icarus Verilog", "GTKWave", "FPGA tools"],
+    },
+    "digital-marketing": {
+        "title": "Digital Marketing",
+        "subtitle": "Grow brands through data-led digital campaigns.",
+        "image": "course-marketing.svg",
+        "track": "Digital Marketing",
+        "overview": "Plan, launch and measure digital campaigns across search, social and content channels, supported by analytics and modern AI tools.",
+        "topics": ["Digital marketing foundations", "Search engine optimisation", "Social media strategy", "Google and Meta advertising", "Content and email marketing", "Landing pages and conversion", "Analytics and reporting", "Live campaign project"],
+        "tools": ["Google Analytics", "Google Ads", "Search Console", "Meta Business Suite", "Canva", "AI productivity tools"],
+    },
+}
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+
+
+@router.get("/courses/{course_slug}", response_class=HTMLResponse)
+def course_detail(
+    request: Request,
+    course_slug: str,
+    user: Optional[User] = Depends(get_current_user_optional),
+):
+    course = COURSE_CATALOG.get(course_slug)
+    if not course:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Course not found")
+    return render_template(
+        request,
+        "course_detail.html",
+        {"current_user": user, "course": course, "course_slug": course_slug},
+    )
 
 
 @router.get("/", response_class=HTMLResponse)

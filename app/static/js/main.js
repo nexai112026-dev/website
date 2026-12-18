@@ -11,9 +11,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const burger = document.getElementById("burger");
   const menu = document.getElementById("menu");
   if (burger && menu) {
-    burger.addEventListener("click", () => menu.classList.toggle("open"));
+    burger.addEventListener("click", () => {
+      const isOpen = menu.classList.toggle("open");
+      burger.setAttribute("aria-expanded", String(isOpen));
+    });
     menu.querySelectorAll("a").forEach((a) =>
-      a.addEventListener("click", () => menu.classList.remove("open"))
+      a.addEventListener("click", () => { menu.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); })
     );
   }
 

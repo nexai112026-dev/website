@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }} | NexAi Technologies{% endblock %}
+{% block content %}
+<section class="course-detail-hero" style="--course-art: url('/static/images/{{ course.image }}')">
+  <div class="container course-detail-hero-inner">
+    <a href="/#courses" class="detail-back">← All courses</a>
+    <span class="eyebrow">NEXAI LEARNING TRACK</span>
+    <h1>{{ course.title }}</h1>
+    <p>{{ course.subtitle }}</p>
+    <div class="course-detail-actions"><a href="/enroll?course={{ course.track | urlencode }}" class="btn btn-gold">Apply for this course →</a><a href="/#contact" class="btn btn-ghost">Talk to our team</a></div>
+  </div>
+</section>
+<section class="section course-detail-content">
+  <div class="container course-detail-grid">
+    <article class="card course-overview-card"><span class="eyebrow">Programme overview</span><h2>Learn by building.</h2><p>{{ course.overview }}</p><h3>What you will cover</h3><ul class="detail-topic-list">{% for topic in course.topics %}<li>{{ topic }}</li>{% endfor %}</ul></article>
+    <aside class="card course-tools-card"><span class="eyebrow">Technology stack</span><h3>Tools &amp; technologies</h3><div class="detail-tools">{% for tool in course.tools %}<span class="chip">{{ tool }}</span>{% endfor %}</div><div class="detail-note"><strong>Learning approach</strong><p>Mentor-guided sessions, practical exercises and a portfolio-ready capstone project.</p></div><a href="/enroll?course={{ course.track | urlencode }}" class="btn btn-blue" style="width:100%">Start your application →</a></aside>
+  </div>
+</section>
+{% endblock %}
