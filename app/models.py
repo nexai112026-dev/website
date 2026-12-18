@@ -21,6 +21,8 @@ def utcnow() -> datetime:
 
 
 COURSE_TRACKS = [
+    "Artificial Intelligence",
+    "Machine Learning",
     "AI / ML / Deep Learning",
     "Embedded System Design",
     "VLSI Design",
