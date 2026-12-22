@@ -73,7 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
         p.y += p.vy;
         if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
         if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.fillStyle = "rgba(216, 251, 232, 0.72)";
         ctx.beginPath();
         ctx.arc(p.x, p.y, 1.9, 0, Math.PI * 2);
         ctx.fill();
@@ -84,7 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const b = pts[j];
           const d = Math.hypot(a.x - b.x, a.y - b.y);
           if (d < 135) {
-            ctx.strokeStyle = `rgba(125, 211, 252, ${(1 - d / 135) * 0.6})`;
+            ctx.strokeStyle = `rgba(0, 230, 118, ${(1 - d / 135) * 0.45})`;
             ctx.lineWidth = 0.7;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
