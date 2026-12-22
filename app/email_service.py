@@ -106,7 +106,7 @@ def _wrap_html_card(*, title: str, subtitle_html: str, intro_html: str, rows_htm
     </div>
     <div style="background:#f8faff;border-top:1px solid #e2e8f5;padding:16px 30px;font-size:12px;color:#64748b;">
       NexAi Technologies &middot; Flat No. 18, 14th Cross Extension, Ezhumalai Nagar New Colony, Chrompet, Chennai &ndash; 600044<br>
-      Phone: +91 9363705038 &middot; Email: deva@nexaiedu.in
+      Phone: +91 9360278446 &middot; Email: inquiries@nexaiedu.in
     </div>
   </div>
 </body>
@@ -133,7 +133,7 @@ def build_enrollment_email(payload: EnrollmentEmailPayload, settings: Settings) 
         f"Track your application status anytime:\n{track_url}\n\n"
         f"Our admissions team will reach out shortly.\n"
         f"NexAi Technologies | Chrompet, Chennai – 600044\n"
-        f"Phone: +91 9363705038 | Email: deva@nexaiedu.in\n"
+        f"Phone: +91 9360278446 | Email: inquiries@nexaiedu.in\n"
     )
 
     e = html.escape
